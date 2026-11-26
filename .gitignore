@@ -1,0 +1,21 @@
+node_modules/
+dist/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+
+# dados locais de desenvolvimento
+.data/
+storage/
+
+# Prisma client gerado
+apps/api/src/generated/
+
+# Playwright
+test-results/
+playwright-report/
+
+.DS_Store
+Thumbs.db

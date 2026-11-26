@@ -1,0 +1,33 @@
+{
+  "name": "selletiva-chamados",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sistema de chamados da TI Selletiva — e-mail com tags, portal web, painel por filas, SLA e relatórios.",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "db:start": "node scripts/dev-db.mjs",
+    "dev:api": "npm run dev -w @selletiva/api",
+    "dev:worker": "npm run worker -w @selletiva/api",
+    "dev:web": "npm run dev -w @selletiva/web",
+    "build": "npm run build -w @selletiva/api && npm run build -w @selletiva/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "embedded-postgres": "18.7.0-beta.19",
+    "typescript": "^5.9.3"
+  },
+  "allowScripts": {
+    "@embedded-postgres/windows-x64@18.7.0-beta.19": true,
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true,
+    "esbuild@0.28.2": true
+  }
+}

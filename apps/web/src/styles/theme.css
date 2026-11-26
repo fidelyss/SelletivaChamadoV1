@@ -1,0 +1,137 @@
+/* =====================================================================
+   Selletiva Chamados — tokens de marca e cores
+   ÚNICO lugar para ajustar a identidade visual. Troque os valores de
+   --brand-* pela paleta oficial da Selletiva quando ela chegar.
+   ===================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Marca */
+  --brand-primary: #0b3b6f;
+  --brand-primary-hover: #082e58;
+  --brand-primary-soft: #e7eef7;
+  --brand-primary-fg: #ffffff;
+  --brand-accent: #f5a800;
+  --brand-accent-hover: #dc9600;
+  --brand-accent-soft: #fff4d6;
+  --brand-accent-fg: #2b1f00;
+
+  /* Superfícies e texto */
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --border: #e2e7ee;
+  --border-strong: #cbd3de;
+  --text: #142033;
+  --text-muted: #5b6778;
+  --text-subtle: #8792a2;
+  --ring: #2f6db5;
+
+  /* Estados */
+  --success: #1c7c54;
+  --success-soft: #e3f4ec;
+  --warning: #a35f00;
+  --warning-soft: #fff3dc;
+  --danger: #c2362f;
+  --danger-soft: #fce8e6;
+  --info: #2563b8;
+  --info-soft: #e6eefa;
+  --internal-note: #fff8e1;
+  --internal-note-border: #f2d27a;
+
+  /* Barra lateral */
+  --sidebar-bg: #0b3b6f;
+  --sidebar-fg: #e6edf6;
+  --sidebar-muted: #a9bcd3;
+  --sidebar-active: rgba(255, 255, 255, 0.13);
+  --sidebar-hover: rgba(255, 255, 255, 0.07);
+
+  /* Gráficos — ordem fixa; validados p/ daltonismo (skill dataviz) contra a superfície clara */
+  --chart-1: #1f5fa8;
+  --chart-2: #d98a00;
+  --chart-3: #1baf7a;
+  --chart-grid: #e8ecf2;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --brand-primary: #4d8fd8;
+  --brand-primary-hover: #6aa3e2;
+  --brand-primary-soft: #16304d;
+  --brand-primary-fg: #071526;
+  --brand-accent: #f5b324;
+  --brand-accent-hover: #ffc444;
+  --brand-accent-soft: #3a2e0e;
+  --brand-accent-fg: #1f1600;
+
+  --bg: #0d1520;
+  --surface: #141f2e;
+  --surface-2: #192637;
+  --border: #253447;
+  --border-strong: #34475f;
+  --text: #e6edf6;
+  --text-muted: #a2b0c3;
+  --text-subtle: #75859a;
+  --ring: #6aa3e2;
+
+  --success: #4cc28d;
+  --success-soft: #133326;
+  --warning: #f0b44c;
+  --warning-soft: #3a2c10;
+  --danger: #f07a72;
+  --danger-soft: #3d1c1a;
+  --info: #79aef0;
+  --info-soft: #172c47;
+  --internal-note: #2f2812;
+  --internal-note-border: #6b5520;
+
+  --sidebar-bg: #0a1a2c;
+  --sidebar-fg: #e6edf6;
+  --sidebar-muted: #8ea3bd;
+
+  --chart-1: #4a8fe0;
+  --chart-2: #c98500;
+  --chart-3: #199e70;
+  --chart-grid: #223044;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
+    color-scheme: dark;
+    --brand-primary: #4d8fd8;
+    --brand-primary-hover: #6aa3e2;
+    --brand-primary-soft: #16304d;
+    --brand-primary-fg: #071526;
+    --brand-accent: #f5b324;
+    --brand-accent-hover: #ffc444;
+    --brand-accent-soft: #3a2e0e;
+    --brand-accent-fg: #1f1600;
+    --bg: #0d1520;
+    --surface: #141f2e;
+    --surface-2: #192637;
+    --border: #253447;
+    --border-strong: #34475f;
+    --text: #e6edf6;
+    --text-muted: #a2b0c3;
+    --text-subtle: #75859a;
+    --ring: #6aa3e2;
+    --success: #4cc28d;
+    --success-soft: #133326;
+    --warning: #f0b44c;
+    --warning-soft: #3a2c10;
+    --danger: #f07a72;
+    --danger-soft: #3d1c1a;
+    --info: #79aef0;
+    --info-soft: #172c47;
+    --internal-note: #2f2812;
+    --internal-note-border: #6b5520;
+    --sidebar-bg: #0a1a2c;
+    --sidebar-fg: #e6edf6;
+    --sidebar-muted: #8ea3bd;
+    --chart-1: #4a8fe0;
+    --chart-2: #c98500;
+    --chart-3: #199e70;
+    --chart-grid: #223044;
+  }
+}

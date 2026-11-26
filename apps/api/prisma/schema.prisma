@@ -1,0 +1,357 @@
+// Selletiva Chamados — modelo de dados
+// As tabelas usam nomes em snake_case (@@map) para facilitar o uso no Power BI.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  REQUESTER
+  AGENT
+  MANAGER
+  ADMIN
+}
+
+enum TicketStatus {
+  NEW
+  IN_PROGRESS
+  WAITING_USER
+  WAITING_THIRD_PARTY
+  RESOLVED
+  CLOSED
+  CANCELED
+}
+
+enum Priority {
+  URGENT
+  IMPORTANT
+  MEDIUM
+  LOW
+}
+
+enum Channel {
+  EMAIL
+  PORTAL
+}
+
+enum EventType {
+  CREATED
+  STATUS_CHANGED
+  PRIORITY_CHANGED
+  QUEUE_CHANGED
+  CATEGORY_CHANGED
+  ASSIGNED
+  TITLE_CHANGED
+  DUE_CHANGED
+  COMMENT_ADDED
+  INTERNAL_NOTE_ADDED
+  INFO_COMPLETED
+  SATISFACTION_RATED
+}
+
+enum EmailDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum OutboundStatus {
+  PENDING
+  SENT
+  FAILED
+  SIMULATED
+}
+
+model Department {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  users   User[]
+  tickets Ticket[]
+
+  @@map("departments")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  role         Role      @default(REQUESTER)
+  active       Boolean   @default(true)
+  departmentId String?   @map("department_id")
+  jobTitle     String?   @map("job_title")
+  entraOid     String?   @unique @map("entra_oid")
+  /// Só para o administrador de emergência (login local). Demais usuários entram via Microsoft.
+  passwordHash String?   @map("password_hash")
+  lastLoginAt  DateTime? @map("last_login_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  department       Department?     @relation(fields: [departmentId], references: [id])
+  requested        Ticket[]        @relation("requester")
+  assigned         Ticket[]        @relation("assignee")
+  comments         TicketComment[]
+  events           TicketEvent[]
+  sessions         Session[]
+  uploads          Attachment[]
+  defaultForQueues Queue[]         @relation("queueDefaultAssignee")
+
+  @@map("users")
+}
+
+model Session {
+  /// sha256 do token do cookie (o token em si nunca é salvo)
+  id        String   @id
+  userId    String   @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  userAgent String?  @map("user_agent")
+  ip        String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// Fila = aba do painel (SMART, RELATORIO, AUTOMACAO, TRIAGEM…)
+model Queue {
+  id                String   @id @default(cuid())
+  key               String   @unique
+  name              String
+  description       String?
+  color             String   @default("#1F4E9D")
+  icon              String   @default("inbox")
+  active            Boolean  @default(true)
+  /// Fila que recebe e-mails sem tag reconhecida (Triagem)
+  isDefault         Boolean  @default(false) @map("is_default")
+  sortOrder         Int      @default(100) @map("sort_order")
+  /// { since: "required", insurer: "optional", broker: "hidden", ... }
+  evidenceConfig    Json     @default("{}") @map("evidence_config")
+  defaultAssigneeId String?  @map("default_assignee_id")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  defaultAssignee User?        @relation("queueDefaultAssignee", fields: [defaultAssigneeId], references: [id])
+  aliases         QueueAlias[]
+  categories      Category[]
+  tickets         Ticket[]
+
+  @@map("queues")
+}
+
+/// Tags aceitas no assunto do e-mail para cada fila
+model QueueAlias {
+  id         String @id @default(cuid())
+  queueId    String @map("queue_id")
+  alias      String
+  /// alias sem acento/maiúsculo/sem espaços — usado na comparação
+  normalized String @unique
+
+  queue Queue @relation(fields: [queueId], references: [id], onDelete: Cascade)
+
+  @@map("queue_aliases")
+}
+
+model Category {
+  id      String  @id @default(cuid())
+  queueId String  @map("queue_id")
+  name    String
+  active  Boolean @default(true)
+
+  queue   Queue    @relation(fields: [queueId], references: [id], onDelete: Cascade)
+  tickets Ticket[]
+
+  @@unique([queueId, name])
+  @@map("categories")
+}
+
+model Ticket {
+  id              String       @id @default(cuid())
+  /// Protocolo sequencial (exibido como CH-000123)
+  number          Int          @unique @default(autoincrement())
+  title           String
+  description     String
+  descriptionHtml String?      @map("description_html")
+  status          TicketStatus @default(NEW)
+  priority        Priority     @default(MEDIUM)
+  channel         Channel
+  queueId         String       @map("queue_id")
+  categoryId      String?      @map("category_id")
+  requesterId     String       @map("requester_id")
+  responsibleName String?      @map("responsible_name")
+  departmentId    String?      @map("department_id")
+  assigneeId      String?      @map("assignee_id")
+
+  // Evidências
+  occurredAt       DateTime? @map("occurred_at")
+  since            String?
+  stepsTaken       String?   @map("steps_taken")
+  previousBehavior String?   @map("previous_behavior")
+  module           String?
+  insurer          String?
+  broker           String?
+  /// Chegou por e-mail sem os campos obrigatórios (usuário recebeu link para completar)
+  missingInfo      Boolean   @default(false) @map("missing_info")
+
+  // IA
+  aiSummary    String? @map("ai_summary")
+  aiSuggestion Json?   @map("ai_suggestion")
+
+  // Prazos / SLA
+  firstResponseDueAt DateTime? @map("first_response_due_at")
+  resolutionDueAt    DateTime? @map("resolution_due_at")
+  dueAt              DateTime? @map("due_at")
+  firstResponseAt    DateTime? @map("first_response_at")
+  startedAt          DateTime? @map("started_at")
+  resolvedAt         DateTime? @map("resolved_at")
+  closedAt           DateTime? @map("closed_at")
+  lastActivityAt     DateTime  @default(now()) @map("last_activity_at")
+
+  satisfaction        Int?    @map("satisfaction")
+  satisfactionComment String? @map("satisfaction_comment")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  queue       Queue           @relation(fields: [queueId], references: [id])
+  category    Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  requester   User            @relation("requester", fields: [requesterId], references: [id])
+  department  Department?     @relation(fields: [departmentId], references: [id])
+  assignee    User?           @relation("assignee", fields: [assigneeId], references: [id])
+  comments    TicketComment[]
+  events      TicketEvent[]
+  attachments Attachment[]
+  emails      EmailMessage[]
+
+  @@index([queueId, status])
+  @@index([status, priority])
+  @@index([requesterId])
+  @@index([assigneeId])
+  @@index([createdAt])
+  @@map("tickets")
+}
+
+model TicketComment {
+  id         String   @id @default(cuid())
+  ticketId   String   @map("ticket_id")
+  authorId   String?  @map("author_id")
+  body       String
+  bodyHtml   String?  @map("body_html")
+  /// Nota interna: só a equipe de TI vê
+  internal   Boolean  @default(false)
+  channel    Channel
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  ticket      Ticket       @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author      User?        @relation(fields: [authorId], references: [id])
+  attachments Attachment[]
+
+  @@index([ticketId, createdAt])
+  @@map("ticket_comments")
+}
+
+model Attachment {
+  id         String   @id @default(cuid())
+  ticketId   String?  @map("ticket_id")
+  commentId  String?  @map("comment_id")
+  uploaderId String?  @map("uploader_id")
+  fileName   String   @map("file_name")
+  mimeType   String   @map("mime_type")
+  size       Int
+  sha256     String
+  storageKey String   @map("storage_key")
+  /// Content-ID de imagens coladas no corpo do e-mail
+  contentId  String?  @map("content_id")
+  isInline   Boolean  @default(false) @map("is_inline")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  ticket   Ticket?        @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  comment  TicketComment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  uploader User?          @relation(fields: [uploaderId], references: [id])
+
+  @@index([ticketId])
+  @@index([commentId])
+  @@map("attachments")
+}
+
+/// Trilha de auditoria: toda alteração em um chamado
+model TicketEvent {
+  id        String    @id @default(cuid())
+  ticketId  String    @map("ticket_id")
+  actorId   String?   @map("actor_id")
+  type      EventType
+  fromValue String?   @map("from_value")
+  toValue   String?   @map("to_value")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  actor  User?  @relation(fields: [actorId], references: [id])
+
+  @@index([ticketId, createdAt])
+  @@map("ticket_events")
+}
+
+/// E-mails recebidos (deduplicação/encadeamento) e caixa de saída de notificações
+model EmailMessage {
+  id                String          @id @default(cuid())
+  internetMessageId String          @unique @map("internet_message_id")
+  conversationId    String?         @map("conversation_id")
+  graphMessageId    String?         @map("graph_message_id")
+  direction         EmailDirection
+  ticketId          String?         @map("ticket_id")
+  fromEmail         String          @map("from_email")
+  fromName          String?         @map("from_name")
+  toEmails          String[]        @map("to_emails")
+  subject           String
+  bodyHtml          String?         @map("body_html")
+  /// Envio: responde dentro da conversa do e-mail original (mantém o fio no Outlook)
+  replyToGraphId    String?         @map("reply_to_graph_id")
+  status            OutboundStatus?
+  attempts          Int             @default(0)
+  error             String?
+  /// Como o e-mail foi tratado: created | commented | ignored:<motivo>
+  outcome           String?
+  processedAt       DateTime?       @map("processed_at")
+  createdAt         DateTime        @default(now()) @map("created_at")
+
+  ticket Ticket? @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId])
+  @@index([ticketId])
+  @@index([direction, status])
+  @@map("email_messages")
+}
+
+model SlaPolicy {
+  priority             Priority @id
+  firstResponseMinutes Int      @map("first_response_minutes")
+  resolutionMinutes    Int      @map("resolution_minutes")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  @@map("sla_policies")
+}
+
+model Holiday {
+  /// YYYY-MM-DD
+  date String @id
+  name String
+
+  @@map("holidays")
+}
+
+/// Configurações gerais e estado interno (ex.: deltaLink da caixa de e-mail)
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("app_settings")
+}

@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+.data
+data
+storage
+backups
+.git
+.env
+.env.*
+**/.env
+apps/api/src/generated
+docker/certs
+**/test-results
+**/playwright-report
